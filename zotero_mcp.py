@@ -87,15 +87,20 @@ async def search_zotero(query: str) -> dict:
 @mcp.tool()
 async def get_scannable_cite(citekey: str) -> dict:
     """
-    Get the ODF scannable cite format for a citation key.
+    Get the ODF scannable cite format for a citation key OR item key.
 
     Use this when you need to insert a citation into a LibreOffice document.
-    The scannable cite format is: { | Author, Year | | |zotero://select/library/items/KEY}
+    The scannable cite format is: {  | (Author et al., Year) |  |  |zu:LIBID:ITEMKEY}
 
     This format can be converted to/from Zotero citations using the ODF plugin.
 
     Args:
         citekey: The Better BibTeX citation key (e.g., "smith2020")
+                 OR Zotero item key (e.g., "BQXYEY9E")
+
+                 The bridge auto-detects which type based on format:
+                 - 8 chars uppercase = item key (direct Zotero API lookup)
+                 - Longer/camelCase = citation key (BBT search)
 
     Returns:
         Scannable cite string ready to insert into document
@@ -121,7 +126,7 @@ async def get_scannable_cites_batch(citekeys: list[str]) -> dict:
     More efficient than calling get_scannable_cite multiple times.
 
     Args:
-        citekeys: List of Better BibTeX citation keys
+        citekeys: List of Better BibTeX citation keys OR Zotero item keys (can be mixed)
 
     Returns:
         List of scannable cites with their citekeys
@@ -145,7 +150,7 @@ async def get_scannable_cites_batch(citekeys: list[str]) -> dict:
 @mcp.tool()
 async def get_item_metadata(citekey: str) -> dict:
     """
-    Get full metadata for a Zotero item by citation key.
+    Get full metadata for a Zotero item by citation key OR item key.
 
     Returns CSL-JSON format with all available fields:
     - title, author, date, abstract
@@ -155,7 +160,8 @@ async def get_item_metadata(citekey: str) -> dict:
     - And more depending on item type
 
     Args:
-        citekey: The Better BibTeX citation key
+        citekey: The Better BibTeX citation key (e.g., "smith2020")
+                 OR Zotero item key (e.g., "BQXYEY9E")
     """
     async with httpx.AsyncClient(timeout=TIMEOUT) as client:
         try:
@@ -173,13 +179,14 @@ async def get_item_metadata(citekey: str) -> dict:
 @mcp.tool()
 async def get_abstract(citekey: str) -> dict:
     """
-    Get the abstract for a Zotero item by citation key.
+    Get the abstract for a Zotero item by citation key OR item key.
 
     Returns just the title and abstract, useful for quick reference
     without fetching full metadata.
 
     Args:
-        citekey: The Better BibTeX citation key
+        citekey: The Better BibTeX citation key (e.g., "smith2020")
+                 OR Zotero item key (e.g., "BQXYEY9E")
     """
     async with httpx.AsyncClient(timeout=TIMEOUT) as client:
         try:
